@@ -1,0 +1,73 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id               String            @id @default(uuid())
+  name             String
+  email            String            @unique
+  passwordHash     String
+  twoFactorEnabled Boolean           @default(false)
+  twoFactorSecret  String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  profile          FinancialProfile?
+  transactions     Transaction[]
+  importLogs       ImportLog[]
+  notifications    Notification[]
+}
+
+model FinancialProfile {
+  id                        String   @id @default(uuid())
+  userId                    String   @unique
+  user                      User     @relation(fields: [userId], references: [id])
+  monthlyIncome             Float    @default(0)
+  fixedExpenses             Float    @default(0)
+  variableExpenses          Float    @default(0)
+  savedAmount               Float    @default(0)
+  savingsGoal               Float    @default(0)
+  recommendedSavingsPercent Float    @default(20)
+  recommendedSpendingLimit  Float    @default(0)
+  emergencyReserveGoal      Float    @default(0)
+}
+
+model Transaction {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  title     String
+  amount    Float
+  type      String   // "income" | "expense"
+  category  String
+  source    String   @default("manual") // "manual" | "csv" | "email" | "android_notification"
+  date      DateTime @default(now())
+  createdAt DateTime @default(now())
+}
+
+model ImportLog {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  sourceType String
+  status     String   // "success" | "error"
+  message    String?
+  createdAt  DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  type      String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
