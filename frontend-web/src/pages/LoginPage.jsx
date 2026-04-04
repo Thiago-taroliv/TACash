@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { Eye, EyeOff, LogIn } from 'lucide-react';
+import { Eye, EyeOff, LogIn, Lock, ShieldCheck } from 'lucide-react';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, verify2FALogin } = useAuth();
   const navigate  = useNavigate();
 
   const [email, setEmail]       = useState('');
@@ -37,56 +37,40 @@ export default function LoginPage() {
           <p className="auth-subtitle">Acesse sua conta</p>
         </div>
 
-        {/* Formulário */}
         <form onSubmit={handleSubmit} className="auth-form">
           {error && <div className="alert-error">{error}</div>}
 
           <div className="form-group">
             <label className="form-label">E-mail</label>
             <input
-              id="email"
-              type="email"
-              className="form-input"
-              placeholder="seu@email.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
+              id="email" type="email" className="form-input" placeholder="seu@email.com"
+              value={email} onChange={(e) => setEmail(e.target.value)} required
             />
           </div>
 
           <div className="form-group">
-            <label className="form-label">Senha</label>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <label className="form-label">Senha</label>
+              <Link to="/forgot-password" style={{ fontSize: '0.8rem', color: 'var(--primary)', textDecoration: 'none' }}>Esqueceu sua senha?</Link>
+            </div>
             <div className="input-icon-wrap">
               <input
-                id="password"
-                type={showPass ? 'text' : 'password'}
-                className="form-input"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
+                id="password" type={showPass ? 'text' : 'password'} className="form-input" placeholder="••••••••"
+                value={password} onChange={(e) => setPassword(e.target.value)} required
               />
-              <button
-                type="button"
-                className="input-icon-btn"
-                onClick={() => setShowPass(!showPass)}
-                tabIndex={-1}
-              >
+              <button type="button" className="input-icon-btn" onClick={() => setShowPass(!showPass)} tabIndex={-1}>
                 {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
           </div>
 
           <button id="btn-login" type="submit" className="btn-primary" disabled={loading}>
-            {loading ? 'Entrando...' : (
-              <><LogIn size={18} /> Entrar</>
-            )}
+            {loading ? 'Entrando...' : <><LogIn size={18} /> Entrar</>}
           </button>
         </form>
 
-        <p className="auth-footer">
-          Não tem conta?{' '}
-          <Link to="/register" className="auth-link">Criar conta</Link>
+        <p className="auth-footer" style={{ marginTop: '1.5rem' }}>
+          Não tem uma conta? <Link to="/register" className="auth-link">Criar conta</Link>
         </p>
       </div>
     </div>

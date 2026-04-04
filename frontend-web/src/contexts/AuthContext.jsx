@@ -20,14 +20,24 @@ export function AuthProvider({ children }) {
 
   async function login(email, password) {
     const { data } = await api.post('/auth/login', { email, password });
+    if (data.requires2FA) return data; // Não loga ainda, retorna para tela pedir código
+
     localStorage.setItem('tacash_token', data.token);
     localStorage.setItem('tacash_user', JSON.stringify(data.user));
     setUser(data.user);
     return data;
   }
 
-  async function register(name, email, password) {
-    const { data } = await api.post('/auth/register', { name, email, password });
+  async function verify2FALogin(userId, token) {
+    const { data } = await api.post('/auth/2fa/verify', { userId, token });
+    localStorage.setItem('tacash_token', data.token);
+    localStorage.setItem('tacash_user', JSON.stringify(data.user));
+    setUser(data.user);
+    return data;
+  }
+
+  async function register(name, email, password, pin) {
+    const { data } = await api.post('/auth/register', { name, email, password, pin });
     return data;
   }
 
@@ -37,8 +47,16 @@ export function AuthProvider({ children }) {
     setUser(null);
   }
 
+  async function confirmPeriodicPin(pin) {
+    await api.post('/auth/verify-pin', { pin });
+    // Atualiza o localstorage local para não precisar refazer login
+    const updatedUser = { ...user, lastPinVerified: new Date().toISOString() };
+    setUser(updatedUser);
+    localStorage.setItem('tacash_user', JSON.stringify(updatedUser));
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, verify2FALogin, confirmPeriodicPin }}>
       {children}
     </AuthContext.Provider>
   );

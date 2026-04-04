@@ -58,3 +58,7 @@ Desktop.ini
 # ─── Testes ───────────────────────────────
 coverage/
 .nyc_output/
+contexto.md
+
+# ─── Arquivos Pessoais ────────────────────────
+backend/modelo-csv/

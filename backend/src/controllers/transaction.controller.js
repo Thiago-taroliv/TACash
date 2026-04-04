@@ -24,7 +24,8 @@ export async function createTransaction(req, res) {
         type,
         category,
         source: source || 'manual',
-        date: date ? new Date(date) : new Date(),
+        // Previne problema de fuso horário ao criar datas passadas por input HTML
+        date: date ? new Date(date.includes('T') ? date : `${date}T12:00:00`) : new Date(),
       },
     });
 
@@ -66,6 +67,39 @@ export async function getTransactions(req, res) {
 }
 
 // ─────────────────────────────────────────
+// ATUALIZAR TRANSAÇÃO
+// ─────────────────────────────────────────
+export async function updateTransaction(req, res) {
+  try {
+    const { id } = req.params;
+    const { title, amount, type, category, date } = req.body;
+    const userId = req.userId;
+
+    const transaction = await prisma.transaction.findUnique({ where: { id } });
+
+    if (!transaction || transaction.userId !== userId) {
+      return res.status(404).json({ error: 'Transação não encontrada.' });
+    }
+
+    const updated = await prisma.transaction.update({
+      where: { id },
+      data: {
+        title: title || transaction.title,
+        amount: amount !== undefined ? parseFloat(amount) : transaction.amount,
+        type: type || transaction.type,
+        category: category || transaction.category,
+        date: date ? new Date(date.includes('T') ? date : `${date}T12:00:00`) : transaction.date,
+      },
+    });
+
+    return res.status(200).json({ message: 'Transação atualizada com sucesso!', transaction: updated });
+  } catch (error) {
+    console.error('Erro ao atualizar transação:', error);
+    return res.status(500).json({ error: 'Erro interno no servidor.' });
+  }
+}
+
+// ─────────────────────────────────────────
 // DELETAR TRANSAÇÃO
 // ─────────────────────────────────────────
 export async function deleteTransaction(req, res) {
@@ -83,6 +117,20 @@ export async function deleteTransaction(req, res) {
     return res.status(200).json({ message: 'Transação removida com sucesso!' });
   } catch (error) {
     console.error('Erro ao deletar transação:', error);
+    return res.status(500).json({ error: 'Erro interno no servidor.' });
+  }
+}
+
+// ─────────────────────────────────────────
+// LIMPAR TODAS AS TRANSAÇÕES
+// ─────────────────────────────────────────
+export async function deleteAllTransactions(req, res) {
+  try {
+    const userId = req.userId;
+    const result = await prisma.transaction.deleteMany({ where: { userId } });
+    return res.status(200).json({ message: `Foram apagadas ${result.count} transições.` });
+  } catch (error) {
+    console.error('Erro ao limpar transações:', error);
     return res.status(500).json({ error: 'Erro interno no servidor.' });
   }
 }

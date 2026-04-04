@@ -13,15 +13,19 @@ model User {
   name             String
   email            String            @unique
   passwordHash     String
-  twoFactorEnabled Boolean           @default(false)
-  twoFactorSecret  String?
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
+  systemPinHash        String?
+  lastPinVerified      DateTime?
+  resetPasswordToken   String?
+  resetPasswordExpires DateTime?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
 
   profile          FinancialProfile?
   transactions     Transaction[]
   importLogs       ImportLog[]
   notifications    Notification[]
+  fixedExpenses    FixedExpense[]
+  goals            Goal[]
 }
 
 model FinancialProfile {
@@ -29,13 +33,40 @@ model FinancialProfile {
   userId                    String   @unique
   user                      User     @relation(fields: [userId], references: [id])
   monthlyIncome             Float    @default(0)
-  fixedExpenses             Float    @default(0)
+  fixedExpenses             Float    @default(0)  // soma automática das FixedExpenses ativas
   variableExpenses          Float    @default(0)
   savedAmount               Float    @default(0)
   savingsGoal               Float    @default(0)
   recommendedSavingsPercent Float    @default(20)
   recommendedSpendingLimit  Float    @default(0)
   emergencyReserveGoal      Float    @default(0)
+}
+
+// Contas fixas com data de vencimento (aluguel, internet, academia, etc.)
+model FixedExpense {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  name      String
+  amount    Float
+  dueDay    Int
+  category  String   @default("Moradia")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+// Metas financeiras com timeline
+model Goal {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id])
+  name         String   // "Viagem", "Notebook", "Reserva de emergência"
+  targetAmount Float    // valor a atingir
+  savedAmount  Float    @default(0) // quanto já foi depositado
+  deadline     DateTime // prazo para atingir
+  emoji        String   @default("🎯") // emoji personalizável
+  completed    Boolean  @default(false)
+  createdAt    DateTime @default(now())
 }
 
 model Transaction {
