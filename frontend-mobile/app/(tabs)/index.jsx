@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, RefreshControl,
   ActivityIndicator, TouchableOpacity, Modal, Pressable,
-  TextInput, Alert, Image, Switch, Platform
+  TextInput, Alert, Image, Switch, Platform, PanResponder
 } from 'react-native';
 import { StatusBar } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,6 +10,8 @@ import { useAuth } from '../../src/contexts/AuthContext';
 import { useTheme, ACCENT } from '../../src/contexts/ThemeContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api from '../../src/services/api';
+import RNAndroidNotificationListener from 'react-native-android-notification-listener';
+import { isSyncEnabled, setSyncEnabled } from '../../src/services/NotificationSync';
 
 const MONTHS = [
   'Janeiro','Fevereiro','Março','Abril','Maio','Junho',
@@ -62,6 +64,32 @@ function ProfileSheet({ visible, onClose, user, logout }) {
   const [form, setForm] = useState({ name: user?.name || '', email: user?.email || '' });
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState('');
+  const [autoSync, setAutoSync] = useState(false);
+
+  useEffect(() => {
+    if (visible) {
+      isSyncEnabled().then(setAutoSync);
+    }
+  }, [visible]);
+
+  const handleToggleSync = async (val) => {
+    if (val && Platform.OS === 'android') {
+      const status = await RNAndroidNotificationListener.getPermissionStatus();
+      if (status !== 'authorized') {
+        Alert.alert(
+          'Permissão Necessária',
+          'Para ler notificações de bancos, você precisa autorizar o TACash nas configurações do Android.',
+          [
+            { text: 'Cancelar', style: 'cancel' },
+            { text: 'Configurar', onPress: () => RNAndroidNotificationListener.requestPermission() }
+          ]
+        );
+        return;
+      }
+    }
+    await setSyncEnabled(val);
+    setAutoSync(val);
+  };
 
   async function handleSave() {
     setSaving(true);
@@ -72,6 +100,17 @@ function ProfileSheet({ visible, onClose, user, logout }) {
     } catch { Alert.alert('Erro', 'Não foi possível salvar.'); }
     finally { setSaving(false); }
   }
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gestureState) => gestureState.dy > 5 && Math.abs(gestureState.dy) > Math.abs(gestureState.dx),
+      onPanResponderMove: (_, gestureState) => {
+        if (gestureState.dy > 20) {
+          onClose();
+        }
+      }
+    })
+  ).current;
 
   function handleLogout() {
     onClose();
@@ -87,7 +126,11 @@ function ProfileSheet({ visible, onClose, user, logout }) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.overlay} onPress={onClose}>
-        <Pressable style={[s.sheet, { backgroundColor: C.surface }]} onPress={e => e.stopPropagation()}>
+        <View
+          style={[s.sheet, { backgroundColor: C.surface }]} 
+          {...panResponder.panHandlers}
+        >
+          <Pressable onPress={e => e.stopPropagation()}>
           <View style={[s.handle, { backgroundColor: C.border }]} />
 
           {/* Avatar */}
@@ -157,13 +200,31 @@ function ProfileSheet({ visible, onClose, user, logout }) {
             />
           </View>
 
+          {/* Sincronização Automática (Android) */}
+          {Platform.OS === 'android' && (
+            <View style={s.themeRow}>
+              <Ionicons name="flash-outline" size={20} color={ACCENT.primary} />
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <Text style={[s.themeLabel, { color: C.text }]}>Sincronização Automática</Text>
+                <Text style={{ fontSize: 10, color: C.muted }}>Lê notificações de bancos (Beta)</Text>
+              </View>
+              <Switch
+                value={autoSync}
+                onValueChange={handleToggleSync}
+                trackColor={{ false: '#ccc', true: `${ACCENT.primary}88` }}
+                thumbColor={autoSync ? ACCENT.primary : '#999'}
+              />
+            </View>
+          )}
+
           {/* Logout */}
           <View style={[s.divider, { backgroundColor: C.border }]} />
           <TouchableOpacity style={s.logoutBtn} onPress={handleLogout}>
             <Ionicons name="log-out-outline" size={18} color={ACCENT.danger} />
             <Text style={s.logoutText}>Sair da conta</Text>
           </TouchableOpacity>
-        </Pressable>
+          </Pressable>
+        </View>
       </Pressable>
     </Modal>
   );
@@ -222,13 +283,14 @@ export default function DashboardScreen() {
     <>
       <ScrollView
         style={[s.container, { backgroundColor: C.bg }]}
-        contentContainerStyle={{ paddingBottom: 32 }}
+        contentContainerStyle={{ paddingBottom: 100 }}
+        scrollIndicatorInsets={{ right: 1 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={ACCENT.primary} colors={[ACCENT.primary]} />
         }
       >
         {/* Header */}
-        <View style={[s.header, { paddingTop: Math.max(insets.top, 24) + 12 }]}>
+        <View style={[s.header, { paddingTop: 8 }]}>
           <View style={s.logoRow}>
             <Image source={require('../../assets/images/logo.png')} style={s.logo} resizeMode="contain" />
             <Text style={[s.logoText, { color: ACCENT.primary }]}>TACash</Text>

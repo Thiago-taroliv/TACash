@@ -1,6 +1,7 @@
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/contexts/AuthContext';
 import { ThemeProvider, useTheme } from '../src/contexts/ThemeContext';
 
@@ -22,14 +23,13 @@ function AuthGuard({ children }) {
 function AppContent() {
   const { isDark } = useTheme();
   return (
-    <>
-      {/* Status bar translúcida (para flutuar acima do app) */}
-      <StatusBar style={isDark ? 'light' : 'dark'} translucent={true} backgroundColor="transparent" />
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#0F1117' }} edges={['top']}>
+      <StatusBar barStyle="light-content" backgroundColor="#0F1117" translucent={false} />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="(tabs)" />
       </Stack>
-    </>
+    </SafeAreaView>
   );
 }
 

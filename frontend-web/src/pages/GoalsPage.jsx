@@ -11,7 +11,8 @@ const EMOJIS = ['🎯','✈️','💻','🏠','🚗','📱','🎓','💍','🌴'
 function GoalCard({ goal, onDeposit, onDelete }) {
   const [depositValue, setDepositValue] = useState('');
   const [depositing, setDepositing]     = useState(false);
-  const [open, setOpen]                 = useState(false);
+  const [openDeposit, setOpenDeposit]   = useState(false);
+  const [openDetails, setOpenDetails]   = useState(false);
 
   const isCompleted = goal.completed || goal.progressPct >= 100;
   const isLate      = goal.daysLeft < 0 && !isCompleted;
@@ -20,8 +21,6 @@ function GoalCard({ goal, onDeposit, onDelete }) {
     ? 'var(--color-success)'
     : isLate
     ? 'var(--color-danger)'
-    : goal.progressPct > 70
-    ? 'var(--primary)'
     : 'var(--primary)';
 
   async function handleDeposit(e) {
@@ -30,86 +29,123 @@ function GoalCard({ goal, onDeposit, onDelete }) {
     setDepositing(true);
     await onDeposit(goal.id, parseFloat(depositValue));
     setDepositValue('');
-    setOpen(false);
+    setOpenDeposit(false);
     setDepositing(false);
+    setOpenDetails(false);
   }
 
+  const deadlineDate = new Date(goal.deadline);
+  const displayDeadline = `${String(deadlineDate.getUTCDate()).padStart(2,'0')}/${String(deadlineDate.getUTCMonth()+1).padStart(2,'0')}/${deadlineDate.getUTCFullYear()}`;
+  const remainingTotal = goal.targetAmount - goal.savedAmount;
+
   return (
-    <div className={`goal-card ${isCompleted ? 'goal-card--done' : ''}`}>
-      <div className="goal-card-header">
-        <div className="goal-emoji">{goal.emoji}</div>
-        <div className="goal-info">
-          <span className="goal-name">{goal.name}</span>
-          {isCompleted ? (
-            <span className="goal-status goal-status--done">
-              <CheckCircle2 size={13} /> Concluída
-            </span>
-          ) : isLate ? (
-            <span className="goal-status goal-status--late">
-              <CalendarClock size={13} /> Prazo encerrado
-            </span>
-          ) : (
-            <span className="goal-status goal-status--active">
-              <CalendarClock size={13} />
-              {goal.daysLeft === 1 ? 'Falta 1 dia' : `Faltam ${goal.daysLeft} dias`}
-            </span>
-          )}
-        </div>
-        <button className="btn-icon-danger" onClick={() => onDelete(goal.id)} title="Remover meta">
-          <Trash2 size={15} />
-        </button>
-      </div>
-
-      {/* Barra de progresso */}
-      <div className="goal-progress-wrap">
-        <div className="goal-progress-bg">
-          <div
-            className="goal-progress-fill"
-            style={{ width: `${goal.progressPct}%`, background: barColor }}
-          />
-        </div>
-        <span className="goal-progress-pct" style={{ color: barColor }}>{goal.progressPct}%</span>
-      </div>
-
-      <div className="goal-amounts">
-        <span className="goal-saved">{fmt(goal.savedAmount)} guardados</span>
-        <span className="goal-target">meta: {fmt(goal.targetAmount)}</span>
-      </div>
-
-      {!isCompleted && (
-        <div className="goal-monthly">
-          <TrendingUp size={14} style={{ color: 'var(--text-muted)' }} />
-          <span>Guardar <strong>{fmt(goal.monthlyNeeded)}/mês</strong> para atingir no prazo</span>
-        </div>
-      )}
-
-      {/* Registrar depósito */}
-      {!isCompleted && (
-        open ? (
-          <form onSubmit={handleDeposit} className="goal-deposit-form">
-            <div className="input-prefix-wrap" style={{ flex: 1 }}>
-              <span className="input-prefix">R$</span>
-              <input
-                type="number" step="0.01" min="0.01"
-                className="form-input input-with-prefix"
-                placeholder="0,00"
-                value={depositValue}
-                onChange={e => setDepositValue(e.target.value)}
-                autoFocus
-              />
+    <>
+      <div className={`goal-card ${isCompleted ? 'goal-card--done' : ''}`} style={{ cursor: 'pointer' }} onClick={() => setOpenDetails(true)}>
+        <div className="goal-card-header">
+          <div className="goal-info" style={{ flexDirection: 'row', alignItems: 'center', gap: '0.75rem', flex: 1 }}>
+            <span style={{ fontSize: '1.5rem', lineHeight: 1 }}>{goal.emoji}</span>
+            <div style={{ flex: 1 }}>
+              <span className="goal-name">{goal.name}</span>
+              {isCompleted ? (
+                <span className="goal-status goal-status--done"><CheckCircle2 size={13} /> Concluída</span>
+              ) : isLate ? (
+                <span className="goal-status goal-status--late"><CalendarClock size={13} /> Prazo encerrado</span>
+              ) : (
+                <span className="goal-status goal-status--active"><CalendarClock size={13} /> Faltam {goal.daysLeft} dias</span>
+              )}
             </div>
-            <button type="submit" className="btn-primary" disabled={depositing} style={{ whiteSpace: 'nowrap' }}>
-              {depositing ? 'Salvando…' : 'Confirmar'}
-            </button>
-            <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>Cancelar</button>
-          </form>
-        ) : (
-          <button className="btn-ghost btn-sm" onClick={() => setOpen(true)}>
-            <Plus size={14} /> Registrar depósito
+          </div>
+          <button className="btn-icon-danger" onClick={(e) => { e.stopPropagation(); onDelete(goal.id); }} title="Remover meta">
+            <Trash2 size={15} />
           </button>
-        )
+        </div>
+
+        <div className="goal-progress-wrap">
+          <div className="goal-progress-bg">
+            <div className="goal-progress-fill" style={{ width: `${goal.progressPct}%`, background: barColor }} />
+          </div>
+          <span className="goal-progress-pct" style={{ color: barColor }}>{goal.progressPct}%</span>
+        </div>
+
+        <div className="goal-amounts">
+          <span className="goal-saved">{fmt(goal.savedAmount)} guardados</span>
+          <span className="goal-target">meta: {fmt(goal.targetAmount)}</span>
+        </div>
+
+        {!isCompleted && (
+          openDeposit ? (
+            <form onSubmit={handleDeposit} className="goal-deposit-form" onClick={e => e.stopPropagation()}>
+              <div className="input-prefix-wrap" style={{ flex: 1 }}>
+                <span className="input-prefix">R$</span>
+                <input
+                  type="number" step="0.01" min="0.01" className="form-input input-with-prefix"
+                  placeholder="0,00" value={depositValue} onChange={e => setDepositValue(e.target.value)} autoFocus
+                />
+              </div>
+              <button type="submit" className="btn-primary" disabled={depositing} style={{ whiteSpace: 'nowrap', padding: '0.5rem 1rem' }}>
+                {depositing ? '...' : 'Confirmar'}
+              </button>
+              <button type="button" className="btn-ghost" onClick={(e) => { e.stopPropagation(); setOpenDeposit(false); }}>Cancelar</button>
+            </form>
+          ) : (
+            <button className="btn-ghost btn-sm" onClick={(e) => { e.stopPropagation(); setOpenDeposit(true); }} style={{ marginTop: '0.75rem', width: '100%', border: '1px solid var(--border)', justifyContent: 'center' }}>
+              <Plus size={14} /> Registrar depósito
+            </button>
+          )
+        )}
+      </div>
+
+      {openDetails && (
+        <div className="modal-overlay" onClick={() => setOpenDetails(false)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: 450 }}>
+            <h3 className="modal-title" style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <span>{goal.emoji}</span> Detalhes da Meta
+            </h3>
+            
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '1.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '0.5rem', borderBottom: '1px solid var(--border)' }}>
+                <span style={{ color: 'var(--text-muted)' }}>Nome</span>
+                <strong>{goal.name}</strong>
+              </div>
+              
+              <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '0.5rem', borderBottom: '1px solid var(--border)' }}>
+                <span style={{ color: 'var(--text-muted)' }}>Progresso</span>
+                <strong style={{ color: barColor }}>{goal.progressPct}% ({fmt(goal.savedAmount)} de {fmt(goal.targetAmount)})</strong>
+              </div>
+
+              {!isCompleted && remainingTotal > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '0.5rem', borderBottom: '1px solid var(--border)' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>Falta Guardar</span>
+                  <strong>{fmt(remainingTotal)}</strong>
+                </div>
+              )}
+              
+              <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '0.5rem', borderBottom: '1px solid var(--border)' }}>
+                <span style={{ color: 'var(--text-muted)' }}>Prazo Final</span>
+                <strong>{displayDeadline}</strong>
+              </div>
+              
+              {!isCompleted && !isLate && (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '0.5rem', borderBottom: '1px solid var(--border)' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>Tempo Restante</span>
+                    <strong>{goal.daysLeft} dias</strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '0.5rem', borderBottom: '1px solid var(--border)' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>Investimento Ideal</span>
+                    <strong>{fmt(goal.monthlyNeeded)} / mês</strong>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="modal-actions" style={{ justifyContent: 'flex-end' }}>
+              <button className="btn-ghost" onClick={() => setOpenDetails(false)}>Fechar detalhes</button>
+            </div>
+          </div>
+        </div>
       )}
-    </div>
+    </>
   );
 }
 

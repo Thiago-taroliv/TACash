@@ -91,8 +91,10 @@ export default function PlanningScreen() {
 
   return (
     <ScrollView style={[st.container, { backgroundColor: C.bg }]} contentContainerStyle={{ paddingBottom: 40 }}>
-      <View style={[st.header, { paddingTop: Math.max(insets.top, 24) + 12 }]}>
-        <Text style={[st.title, { color: C.text }]}>Planejamento</Text>
+      <View style={[st.header, { paddingTop: Platform.OS === 'android' ? 50 : Math.max(insets.top, 50) + 12, borderBottomColor: C.border }]}>
+        <View>
+          <Text style={[st.title, { color: C.text }]}>Planejamento Mensal</Text>
+        </View>
         <Text style={[st.subtitle, { color: C.muted }]}>Olá, {user?.name?.split(' ')[0]}! Configure sua renda e metas.</Text>
       </View>
 

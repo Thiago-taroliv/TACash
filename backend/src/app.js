@@ -24,6 +24,11 @@ app.get('/', (req, res) => {
   res.json({ message: '🚀 TACash API funcionando!', version: '1.0.0' });
 });
 
-app.listen(PORT, () => {
-  console.log(`✅ Servidor rodando na porta ${PORT}`);
-});
+// Apenas inicia o servidor se não estiver rodando no Vercel (onde process.env.VERCEL é injetado automaticamente)
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`✅ Servidor rodando na porta ${PORT}`);
+  });
+}
+
+export default app;

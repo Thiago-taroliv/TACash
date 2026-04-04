@@ -47,7 +47,7 @@ export default function AdvisorScreen() {
 
   return (
     <ScrollView style={[st.container, { backgroundColor: C.bg }]} contentContainerStyle={{ paddingBottom: 40 }}>
-      <View style={[st.header, { paddingTop: Math.max(insets.top, 24) + 12 }]}>
+      <View style={[st.header, { paddingTop: Platform.OS === 'android' ? 50 : Math.max(insets.top, 50) + 12 }]}>
         <View>
           <Text style={[st.title, { color: C.text }]}>Conselheiro</Text>
           <Text style={[st.subtitle, { color: C.muted }]}>Descubra se você pode fazer uma compra com segurança</Text>
