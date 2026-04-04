@@ -1,14 +1,8 @@
 import axios from 'axios';
 
-// ⚠️ IMPORTANTE: No Mobile com dispositivos físicos, o "localhost" não bate no computador.
-// O localhost é o próprio celular!
-// Para testar via Wi-Fi (Expo Go), coloque abaixo o IP IPv4 da sua máquina na mesma rede Wi-Fi.
-// Você pode descobrir seu IPv4 digitando "ipconfig" no terminal do Windows.
-// Exemplo: 'http://192.168.1.15:3333'
-const HOST_IP = '192.168.0.19'; // <--- SUBSTITUA PELO SEU IP. 
-
+// ⚠️ IMPORTANTE: Estamos apontando diretamente para o Backend em Produção (Vercel)
 const api = axios.create({
-  baseURL: `http://${HOST_IP}:3333/api`, // Faltava o /api no final!
+  baseURL: `https://ta-cash-arb2u26ya-thiagos-projects-1cf47458.vercel.app/api`, 
 });
 
 export default api;
